@@ -1,0 +1,86 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  xmlns:local="clr-namespace:MintaZH_GB" -> Beemeljük a saját névterünket, hogy elérjük a konvertereket és a ViewModelt.
+  x:DataType="local:MainPageViewModel"   -> Megmondjuk a XAML-nek, hogy az adatkötések (Binding) a MainPageViewModel-ből jönnek.
+-->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="mobilprog_zhgyak1.MainPage"
+             xmlns:local="clr-namespace:mobilprog_zhgyak1"
+             x:DataType="local:MainPageViewModel">
+    
+    <!-- Oldalszintű erőforrások: itt példányosítjuk a konvertereket, és adunk nekik egy kulcsnevet (x:Key) -->
+    <ContentPage.Resources>
+        <local:GradeToProgressConverter x:Key="progressConv"/>
+        <local:GradeToColorConverter x:Key="colorConv"/>
+    </ContentPage.Resources>
+    
+    <!-- VerticalStackLayout: minden benne lévő elemet egymás ALÁ pakol, 10 pixel térközzel -->
+    <VerticalStackLayout Spacing="10">
+        
+        <!-- 1. sor gombok: HorizontalStackLayout -> egymás MELLÉ pakolja a gombokat -->
+        <HorizontalStackLayout Spacing="10">
+            <!-- A Command köti össze a gombot a ViewModel [RelayCommand] metódusaival -->
+            <Button Text="New" Command="{Binding NewStudentCommand}"/>
+            <Button Text="Edit" Command="{Binding EditStudentCommand}"/>
+            <Button Text="Delete" Command="{Binding DeleteSelectedCommand}"/>
+        </HorizontalStackLayout>
+        
+        <!-- 2. sor gombok (megosztás funkciók a 8. és +1 feladathoz) -->
+        <HorizontalStackLayout Spacing="10">
+            <Button Text="Share average grade" Command="{Binding ShareAverageCommand}"/>
+            <Button Text="Share active students" Command="{Binding ShareListCommand}"/>
+        </HorizontalStackLayout>
+        
+        <!-- Összes hallgató átlaga (6. feladat). A StringFormat a {0} helyére illeszti be a számot -->
+        <Label Text="{Binding AllStudentsAverage, StringFormat='Average grade of all students: {0}'}"/>
+
+        <!-- FELSŐ LISTA: AKTÍV HALLGATÓK (sötétzöld kerettel) 
+        Grid.Column alapértelmezetten 0-->
+        <Border Stroke="DarkGreen">
+            <CollectionView ItemsSource="{Binding ActiveStudents}"
+                            SelectedItem="{Binding SelectedStudent}"
+                            SelectionMode="Single">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="local:Student">
+                        <Border>
+                            <VerticalStackLayout>
+                                <Label Text="{Binding Name}" FontAttributes="Bold"/>
+                                <Label Text="{Binding Balance, StringFormat='Balance: {0}'}"/>
+                                <Grid ColumnDefinitions="Auto, *">
+                                    <Label Text="{Binding Average}"/>
+                                    <ProgressBar Grid.Column="1"
+                                                    Progress="{Binding Average, Converter={StaticResource progressConv}}"
+                                                    ProgressColor="{Binding Average, Converter={StaticResource colorConv}}"/>
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Border>
+        <!-- ALSÓ LISTA: PASSZÍV HALLGATÓK (szinte teljesen ugyanez, csak az ItemsSource más!) -->
+        <Border Stroke="DarkGreen">
+            <CollectionView ItemsSource="{Binding PassiveStudents}"
+                            SelectedItem="{Binding SelectedStudent}"
+                            SelectionMode="Single">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="local:Student">
+                        <Border>
+                            <VerticalStackLayout>
+                                <Label Text="{Binding Name}"/>
+                                <Label Text="{Binding Balance, StringFormat='Balance: {0}'}"/>
+                                <Grid ColumnDefinitions="Auto, *">
+                                    <Label Text="{Binding Average}"/>
+                                    <ProgressBar Grid.Column="1"
+                                                 Progress="{Binding Average, Converter={StaticResource progressConv}}"
+                                                 ProgressColor="{Binding Average, Converter={StaticResource colorConv}}"/>
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Border>
+    </VerticalStackLayout>
+</ContentPage>
