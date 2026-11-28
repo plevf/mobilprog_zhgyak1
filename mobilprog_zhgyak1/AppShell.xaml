@@ -6,9 +6,15 @@
     xmlns:local="clr-namespace:mobilprog_zhgyak1"
     Title="mobilprog_zhgyak1">
 
+    <!-- 1. menüpont: Főoldal -->
     <ShellContent
         Title="Home"
         ContentTemplate="{DataTemplate local:MainPage}"
-        Route="MainPage" />
+        Route="MainPage"/>
 
+    <!-- 2. menüpont: About oldal -->
+    <ShellContent
+        Title="About"
+        ContentTemplate="{DataTemplate local:AboutPage}"
+        Route="AboutPage"/>
 </Shell>

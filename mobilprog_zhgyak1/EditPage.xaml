@@ -27,7 +27,7 @@
         <Label Text="Status"/>
         <HorizontalStackLayout Spacing="10">
             <CheckBox IsChecked="{Binding EditedStudent.IsActive}"/>
-            <Label Text="Active?" BackgroundColor="White" FontSize"Default"/>
+            <Label Text="Active?" BackgroundColor="White" TextColor="Black" FontSize="Default"/>
         </HorizontalStackLayout>
         <Button Text="Save" Command="{Binding SaveCommand}" HorizontalOptions="Fill"/>
     </VerticalStackLayout>

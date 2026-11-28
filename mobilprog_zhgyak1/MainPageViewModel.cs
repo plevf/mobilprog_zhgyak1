@@ -1,10 +1,12 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace mobilprog_zhgyak1
@@ -36,6 +38,11 @@ namespace mobilprog_zhgyak1
                 ActiveStudents.Remove(SelectedStudent);
                 PassiveStudents.Remove(SelectedStudent);
                 SelectedStudent = null; // Törlés után már nincs kiválasztva senki
+                OnPropertyChanged(nameof(AllStudentsAverage));
+            }
+            else
+            {
+                WeakReferenceMessenger.Default.Send("Select an item to delete!");
             }
         }
 
@@ -46,7 +53,7 @@ namespace mobilprog_zhgyak1
             // Csak setterrel rendelkező tulajdonság: akkor fut le, amikor Save után visszajövünk az EditPage-ről
             set
             {
-                if(value  != null)
+                if(value != null)
                 {
                     if (SelectedStudent != null)
                     {
@@ -61,9 +68,12 @@ namespace mobilprog_zhgyak1
                     {
                         PassiveStudents.Add(value);
                     }
+
+                    OnPropertyChanged(nameof(AllStudentsAverage));
                 }
             }
         }
+
 
         [RelayCommand]
         async Task NewStudentAsync()
@@ -78,7 +88,83 @@ namespace mobilprog_zhgyak1
         [RelayCommand]
         async Task EditStudentAsync()
         {
-            /// TODO
+            await Shell.Current.GoToAsync("edit", new ShellNavigationQueryParameters()
+            {
+                {"student", SelectedStudent.GetCopy() }
+            });
+        }
+
+        public double AllStudentsAverage
+        {
+            get
+            {
+                if (ActiveStudents.Count + PassiveStudents.Count > 0)
+                {
+                    // .Concat() összefűzi a két listát egybe, .Average() pedig átlagolja az Average mezőjüket
+                    return ActiveStudents.Concat(PassiveStudents).Average(s => s.Average);
+                }
+                else return 0;
+            }
+        }
+
+        // A MainPage.xaml-ben a "Share average grade" gomb erre a ShareAverageCommand-ra van kötve
+        [RelayCommand]
+        async Task ShareAverageAsync()
+        {
+            await Share.Default.RequestAsync(new ShareTextRequest()
+            {
+                // Megnyitja a rendszer megosztás ablakát egy szöveges üzenettel
+                Text = "Average grade of all students: " + AllStudentsAverage
+            });
+        }
+
+        // Általános mentés: bármilyen hallgató-gyűjteményt (IEnumerable<Student>) kiír JSON szövegként a megadott fájlba
+        public void SaveToJson(IEnumerable<Student> students, string filename)
+        {
+            File.WriteAllText(Path.Combine(FileSystem.Current.AppDataDirectory, filename), JsonSerializer.Serialize(students));
+        }
+
+        // Rövidített mentés: összefűzi az aktív és passzív hallgatókat, és meghívja a fenti metódust
+        public void SaveToJson(string filename)
+        {
+            SaveToJson(ActiveStudents.Concat(PassiveStudents), filename);
+        }
+
+        public void LoadFromJson(string filename)
+        {
+            string path = Path.Combine(FileSystem.Current.AppDataDirectory, filename);
+            if (File.Exists(path))
+            {
+                string json = File.ReadAllText(path);
+
+                List<Student> sList = JsonSerializer.Deserialize<List<Student>>(json);
+                if(sList != null && sList.Count > 0)
+                {
+                    foreach(var item in sList)
+                    {
+                        if (item.IsActive)
+                        {
+                            ActiveStudents.Add(item);
+                        }
+                        else
+                        {
+                            PassiveStudents.Add(item);
+                        }
+                    }
+                    OnPropertyChanged(nameof(AllStudentsAverage));
+                }
+            }
+        }
+
+        [RelayCommand]
+        async Task ShareListAsync()
+        {
+            SaveToJson(ActiveStudents, "activeStudents.json");
+
+            await Share.Default.RequestAsync(new ShareFileRequest()
+            {
+                File = new ShareFile(Path.Combine(FileSystem.Current.AppDataDirectory, "activeStudents.json"))
+            });
         }
     }
 }
